@@ -3,92 +3,163 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>InstantShare - Folder & CLI Deployment Service</title>
+  <title>InstantShare - One-Click Project Deployment</title>
   <link rel="stylesheet" href="/style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div class="app-layout">
-    <header class="header">
+
+  <!-- Top Navigation Bar -->
+  <header class="navbar">
+    <div class="nav-container">
       <div class="brand">
-        <span class="brand-icon">⚡</span>
-        <span class="brand-name">InstantShare</span>
-        <span class="badge">Live Deployment</span>
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">InstantShare</span>
       </div>
-      <div class="network-status">
-        <span class="dot"></span> Network-Agnostic Link Engine
+      <div class="status-indicator">
+        <span class="pulse-dot"></span>
+        <span>Secure Sandboxed Cloud</span>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <main class="main-content">
-      <section class="hero">
-        <h1>Deploy Any Folder in One Click</h1>
-        <p>Drop your project folder or use our CLI. Get a shareable, permanent link that works anywhere.</p>
-      </section>
+  <!-- Main Container -->
+  <main class="main-wrapper">
+    
+    <!-- Hero Header -->
+    <section class="hero-section">
+      <h1>Deploy Any Project Folder in Seconds</h1>
+      <p class="subtitle">
+        Drop your project folder here or run a single command in your terminal. Get a fast, secure, shareable link that works across all networks.
+      </p>
+    </section>
 
-      <!-- Mode Selector Tabs -->
-      <div class="tabs">
-        <button id="tab-web" class="tab-btn active" type="button">📁 Upload Folder</button>
-        <button id="tab-cli" class="tab-btn" type="button">💻 Use CLI</button>
-      </div>
+    <!-- Navigation Tabs -->
+    <div class="tab-navigation">
+      <button id="tab-web" class="tab-button active" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+        Upload via Website
+      </button>
+      <button id="tab-cli" class="tab-button" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        Deploy via Terminal CLI
+      </button>
+    </div>
 
-      <!-- Web Folder Upload Section -->
-      <section id="panel-web" class="panel">
-        <div id="drop-area" class="drop-zone">
-          <input type="file" id="folder-input" webkitdirectory directory multiple hidden />
-          <div class="upload-icon">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
-              <path d="M12 11v6"/>
-              <path d="m9 14 3-3 3 3"/>
-            </svg>
-          </div>
-          <h3>Drag and drop project folder here</h3>
-          <p class="hint">Automatically filters out <code>node_modules</code>, <code>.git</code>, and build cache</p>
-          <button id="browse-btn" class="btn primary-btn" type="button">Choose Folder from Computer</button>
-          <p id="status-msg" class="status-msg"></p>
+    <!-- Web Upload Section -->
+    <section id="panel-web" class="content-panel">
+      
+      <!-- Drag & Drop Card -->
+      <div id="drop-area" class="upload-dropzone">
+        <input type="file" id="folder-input" webkitdirectory directory multiple hidden />
+        
+        <div class="upload-icon-circle">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
         </div>
 
-        <!-- Generated Link Card -->
-        <div id="link-card" class="result-card hidden">
-          <div class="card-header">
-            <span class="success-indicator">🎉 Deployed Successfully!</span>
-            <span class="deployment-tag" id="dep-id">ID: dep-xxxx</span>
+        <h2>Drop your project folder here</h2>
+        <p class="dropzone-text">or click the button below to browse your computer</p>
+
+        <button id="browse-btn" class="action-btn primary" type="button">
+          Select Project Folder
+        </button>
+
+        <div class="security-notice">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span><b>High Security Protection:</b> Secrets (<code>.env</code>), private keys, credentials, and <code>node_modules</code> are automatically stripped and blocked.</span>
+        </div>
+
+        <p id="status-msg" class="upload-feedback"></p>
+      </div>
+
+      <!-- Live Deployment Result Card -->
+      <div id="link-card" class="result-card hidden">
+        <div class="card-status-header">
+          <div class="status-left">
+            <span class="live-dot"></span>
+            <span class="live-label">Project is Live</span>
           </div>
-          <div class="url-row">
+          <span id="dep-id" class="id-tag">dep-xxxx</span>
+        </div>
+
+        <!-- URL and Actions -->
+        <div class="share-box">
+          <label class="field-label">Shareable Live Link (Works on Any Device & Network)</label>
+          <div class="link-action-group">
             <input type="text" id="generated-url" readonly />
-            <button id="copy-btn" class="btn copy-btn" type="button">Copy Link</button>
-            <a id="open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn open-btn">Open ↗</a>
-          </div>
-          <div class="terminal-box">
-            <div class="terminal-header">Deployment Logs</div>
-            <pre id="terminal-output">Connecting...</pre>
+            <button id="copy-btn" class="action-btn copy" type="button">Copy Link</button>
+            <a id="open-link" href="#" target="_blank" rel="noopener noreferrer" class="action-btn open">
+              Open Link ↗
+            </a>
           </div>
         </div>
-      </section>
 
-      <!-- CLI Guide Section -->
-      <section id="panel-cli" class="panel hidden">
-        <div class="cli-card">
-          <h3>Deploy via Terminal CLI</h3>
-          <p class="card-sub">Deploy from your command line without opening a browser:</p>
-          
-          <div class="code-block">
-            <code>npm run cli -- share 3000</code>
-            <button class="cli-copy-btn" data-copy="npm run cli -- share 3000">Copy</button>
+        <!-- Details Grid: QR Code & Server Logs -->
+        <div class="details-grid">
+          <!-- Mobile QR -->
+          <div id="qr-container" class="qr-card hidden">
+            <label class="field-label">Mobile Preview</label>
+            <div class="qr-frame">
+              <img id="qr-img" src="" alt="Scan QR Code" />
+            </div>
+            <span class="qr-helper">Scan to test on phone</span>
           </div>
-          <p class="code-desc">Shares an existing local server on port 3000 with a globally accessible live link.</p>
 
-          <div class="code-block" style="margin-top: 1.5rem;">
-            <code>npm run cli -- run ./my-project-folder</code>
-            <button class="cli-copy-btn" data-copy="npm run cli -- run ./my-project-folder">Copy</button>
+          <!-- Console Output -->
+          <div class="logs-card">
+            <div class="logs-header">
+              <span>Dev Server Console Logs</span>
+              <span class="running-tag">Active</span>
+            </div>
+            <pre id="terminal-output">Starting dev runner...</pre>
           </div>
-          <p class="code-desc">Packages the folder, uploads it to the runner, and gives you a shareable link.</p>
         </div>
-      </section>
-    </main>
-  </div>
+      </div>
+    </section>
+
+    <!-- Terminal CLI Section -->
+    <section id="panel-cli" class="content-panel hidden">
+      <div class="cli-guide-card">
+        <h2>Deploy Directly from your Terminal</h2>
+        <p class="guide-subtitle">Use our lightweight command-line tool for local workflows:</p>
+
+        <!-- Command 1: Share Port -->
+        <div class="command-group">
+          <div class="command-label">Option 1: Share an already running local server (e.g. Vite, Next.js, Flask)</div>
+          <div class="command-box">
+            <code>node cli/bin/instant.js share 3000</code>
+            <button class="cli-copy" data-copy="node cli/bin/instant.js share 3000">Copy</button>
+          </div>
+          <span class="command-hint">Creates a live tunnel that automatically reconnects when switching Wi-Fi networks.</span>
+        </div>
+
+        <!-- Command 2: Upload folder -->
+        <div class="command-group">
+          <div class="command-label">Option 2: Deploy and run a project folder from terminal</div>
+          <div class="command-box">
+            <code>node cli/bin/instant.js run ./my-project</code>
+            <button class="cli-copy" data-copy="node cli/bin/instant.js run ./my-project">Copy</button>
+          </div>
+          <span class="command-hint">Uploads source files to an isolated sandbox and generates a live link + QR code.</span>
+        </div>
+
+        <!-- Command 3: Status -->
+        <div class="command-group">
+          <div class="command-label">Option 3: Check active deployments</div>
+          <div class="command-box">
+            <code>node cli/bin/instant.js status</code>
+            <button class="cli-copy" data-copy="node cli/bin/instant.js status">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
 
   <script src="/app.js"></script>
 </body>

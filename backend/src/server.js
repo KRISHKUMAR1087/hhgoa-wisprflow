@@ -3,6 +3,7 @@ const express = require('express');
 const { WebSocketServer, WebSocket } = require('ws');
 const path = require('path');
 const crypto = require('crypto');
+const QRCode = require('qrcode');
 const deployRouter = require('./routes/deploy');
 const { getDeployment } = require('./services/runner');
 
@@ -20,23 +21,30 @@ app.use(express.static(path.join(__dirname, '../../frontend/src')));
 const activeTunnels = new Map();
 
 // Tunnel Session API (for CLI tunnel mode)
-app.post('/api/v1/sessions/create', (req, res) => {
+app.post('/api/v1/sessions/create', async (req, res) => {
   const { targetPort = 3000 } = req.body;
   const subdomain = 'dev-' + crypto.randomBytes(3).toString('hex');
   const token = 'tok_' + crypto.randomBytes(16).toString('hex');
   const host = req.get('host');
   const protocol = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  const url = `${protocol}://${host}/s/${subdomain}/`;
+
+  let qrCode = null;
+  try {
+    qrCode = await QRCode.toDataURL(url, { margin: 2, scale: 4 });
+  } catch (_) {}
 
   res.json({
     subdomain,
     token,
-    url: `${protocol}://${host}/s/${subdomain}/`,
+    url,
+    qrCode,
     targetPort,
     expiresIn: '2h'
   });
 });
 
-// Deploy endpoint
+// Deployment routes
 app.use('/api', deployRouter);
 
 // Reverse Proxy for Deployed Links (/s/:id/*)
@@ -48,7 +56,7 @@ app.all('/s/:id*', (req, res) => {
   if (activeTunnels.has(id)) {
     const tunnel = activeTunnels.get(id);
     if (!tunnel || tunnel.ws.readyState !== WebSocket.OPEN) {
-      return res.status(502).send('Tunnel client disconnected.');
+      return res.status(502).send('Tunnel client disconnected or paused.');
     }
 
     const requestId = crypto.randomUUID();
@@ -70,6 +78,7 @@ app.all('/s/:id*', (req, res) => {
   // 2. Check if routed to an active sandbox runner
   const deployment = getDeployment(id);
   if (deployment) {
+    deployment.requestCount = (deployment.requestCount || 0) + 1;
     const targetUrl = `http://127.0.0.1:${deployment.port}${targetPath}${req._parsedUrl.search || ''}`;
     const proxyReq = http.request(targetUrl, {
       method: req.method,
@@ -80,14 +89,30 @@ app.all('/s/:id*', (req, res) => {
     });
 
     proxyReq.on('error', (err) => {
-      res.status(502).send(`Sandbox server initializing... please refresh in a moment (${err.message}).`);
+      res.status(502).send(`
+        <html>
+          <body style="background:#09090b; color:white; font-family:sans-serif; text-align:center; padding:3rem;">
+            <h2>Dev Server Starting Up...</h2>
+            <p>Port :${deployment.port} is initializing. Please wait a moment.</p>
+            <script>setTimeout(() => location.reload(), 1500);</script>
+          </body>
+        </html>
+      `);
     });
 
     req.pipe(proxyReq);
     return;
   }
 
-  res.status(404).send(`<h2>Deployment not found or session expired</h2>`);
+  res.status(404).send(`
+    <html>
+      <body style="background:#09090b; color:#f43f5e; font-family:sans-serif; text-align:center; padding:3rem;">
+        <h2>Deployment Not Found or Expired (404)</h2>
+        <p>No active dev runner or tunnel exists for <code>${id}</code>.</p>
+        <a href="/" style="color:#3b82f6;">Deploy a new project</a>
+      </body>
+    </html>
+  `);
 });
 
 const server = http.createServer(app);
@@ -130,8 +155,9 @@ wss.on('connection', (ws, req) => {
     const id = url.searchParams.get('id');
     const dep = getDeployment(id);
     if (dep) {
-      dep.ws = ws;
+      dep.wsClients.add(ws);
       dep.logs.forEach(log => ws.send(JSON.stringify({ type: 'log', data: log })));
+      ws.on('close', () => dep.wsClients.delete(ws));
     }
   }
 });
