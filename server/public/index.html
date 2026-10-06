@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InstantShare - One-Action Dev & Preview Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090b;
+      --card: #121217;
+      --border: #27272a;
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.2);
+      --primary: #3b82f6;
+      --text: #f4f4f5;
+      --text-muted: #a1a1aa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(18, 18, 23, 0.7);
+      backdrop-filter: blur(10px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.5px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+      font-weight: 600;
+    }
+
+    main {
+      flex: 1;
+      max-width: 1000px;
+      width: 100%;
+      margin: 2.5rem auto;
+      padding: 0 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .hero-text {
+      text-align: center;
+    }
+    .hero-text h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #fff 0%, #a1a1aa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-text p {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      background: var(--card);
+      padding: 0.35rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      align-self: center;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.6rem 1.4rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: #27272a;
+      color: white;
+    }
+
+    /* Drop Zone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      background: var(--card);
+      border-radius: 1.25rem;
+      padding: 3.5rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.03);
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+
+    .dropzone-icon {
+      width: 64px;
+      height: 64px;
+      background: #1f1f23;
+      border-radius: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+      color: var(--accent);
+    }
+
+    .file-input-hidden {
+      display: none;
+    }
+
+    /* CLI Showcase Box */
+    .cli-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      padding: 2rem;
+    }
+    .cli-cmd {
+      background: #000;
+      border: 1px solid #27272a;
+      padding: 1rem 1.25rem;
+      border-radius: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 1rem 0;
+    }
+    .copy-btn {
+      background: #27272a;
+      border: none;
+      color: #fff;
+      padding: 0.35rem 0.75rem;
+      border-radius: 0.4rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* Terminal & Live Link Card */
+    .live-card {
+      background: #121217;
+      border: 1px solid var(--accent);
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+      display: none;
+    }
+    .url-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid var(--accent);
+      padding: 1rem 1.5rem;
+      border-radius: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .url-banner a {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 1.1rem;
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .terminal-container {
+      background: #000;
+      border: 1px solid #27272a;
+      border-radius: 0.75rem;
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      height: 250px;
+      overflow-y: auto;
+      color: #e4e4e7;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <span>⚡ InstantShare</span>
+      <span class="badge">Multi-Network Live</span>
+    </div>
+    <div style="font-size: 0.9rem; color: var(--text-muted);">
+      Local Desktop & Cloud Mirrored
+    </div>
+  </header>
+
+  <main>
+    <div class="hero-text">
+      <h1>Paste a Folder. Run Dev. Share Live URL.</h1>
+      <p>Works seamlessly across network moves, laptop sleeps, and NAT routers.</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabUpload" onclick="switchTab('upload')">📁 Drag & Drop Folder</button>
+      <button class="tab-btn" id="tabCli" onclick="switchTab('cli')">💻 Terminal CLI</button>
+    </div>
+
+    <!-- Upload View -->
+    <div id="viewUpload">
+      <div class="dropzone" id="dropArea">
+        <input type="file" id="folderInput" class="file-input-hidden" webkitdirectory directory multiple>
+        <div class="dropzone-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+            <path d="M12 11v6"/>
+            <path d="m9 14 3-3 3 3"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Drag & drop your project folder here</h3>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1rem;">
+          Or click to browse. Auto-ignores <code>node_modules</code> and <code>.git</code>.
+        </p>
+        <button style="background: #27272a; border: 1px solid #3f3f46; color: white; padding: 0.6rem 1.4rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer;">
+          Select Folder from Computer
+        </button>
+      </div>
+
+      <!-- Live Terminal / Running Card -->
+      <div class="live-card" id="liveCard" style="margin-top: 1.5rem;">
+        <div class="url-banner">
+          <div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Live Globally Accessible URL</div>
+            <a href="#" target="_blank" id="previewLink">Loading preview URL...</a>
+          </div>
+          <button class="copy-btn" onclick="copyLiveUrl()">Copy Link</button>
+        </div>
+
+        <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--text-muted);">
+          Dev Server Execution Console:
+        </div>
+        <div class="terminal-container" id="terminalLog">Starting deployment runner...</div>
+      </div>
+    </div>
+
+    <!-- CLI View -->
+    <div id="viewCli" style="display: none;">
+      <div class="cli-box">
+        <h3 style="font-size: 1.25rem; font-weight: 700;">Zero-Config Desktop CLI</h3>
+        <p style="color: var(--text-muted); margin-top: 0.5rem;">
+          Run local servers on your laptop and generate the exact same shareable link that persists when you change Wi-Fi networks:
+        </p>
+
+        <div class="cli-cmd">
+          <span>npm run cli -- share 3000</span>
+          <button class="copy-btn" onclick="navigator.clipboard.writeText('npm run cli -- share 3000')">Copy</button>
+        </div>
+
+        <p style="color: var(--text-muted); margin-top: 1.5rem; font-size: 0.95rem;">
+          Or drop a project folder directly from your terminal:
+        </p>
+
+        <div class="cli-cmd">
+          <span>npm run cli -- run ./my-project</span>
+          <button class="copy-btn" onclick="navigator.clipboard.writeText('npm run cli -- run ./my-project')">Copy</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const IGNORE = ['node_modules', '.git', '.next', 'dist', 'build', '.cache'];
+
+    function switchTab(tab) {
+      document.getElementById('tabUpload').classList.toggle('active', tab === 'upload');
+      document.getElementById('tabCli').classList.toggle('active', tab === 'cli');
+      document.getElementById('viewUpload').style.display = tab === 'upload' ? 'block' : 'none';
+      document.getElementById('viewCli').style.display = tab === 'cli' ? 'block' : 'none';
+    }
+
+    const dropArea = document.getElementById('dropArea');
+    const folderInput = document.getElementById('folderInput');
+    const liveCard = document.getElementById('liveCard');
+    const previewLink = document.getElementById('previewLink');
+    const terminalLog = document.getElementById('terminalLog');
+
+    dropArea.addEventListener('click', () => folderInput.click());
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropArea.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropArea.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropArea.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropArea.classList.remove('dragover');
+      });
+    });
+
+    dropArea.addEventListener('drop', async (e) => {
+      const items = e.dataTransfer.items;
+      if (items) {
+        const filesMap = {};
+        for (let i = 0; i < items.length; i++) {
+          const entry = items[i].webkitGetAsEntry();
+          if (entry) await scanEntry(entry, '', filesMap);
+        }
+        uploadProjectFiles(filesMap);
+      }
+    });
+
+    folderInput.addEventListener('change', async (e) => {
+      const files = e.target.files;
+      const filesMap = {};
+      for (const file of files) {
+        const relPath = file.webkitRelativePath;
+        if (IGNORE.some(ig => relPath.split('/').includes(ig))) continue;
+        const text = await file.text();
+        filesMap[relPath] = text;
+      }
+      uploadProjectFiles(filesMap);
+    });
+
+    async function scanEntry(entry, currentPath, filesMap) {
+      const fullPath = currentPath ? `${currentPath}/${entry.name}` : entry.name;
+      if (IGNORE.some(ig => fullPath.split('/').includes(ig))) return;
+
+      if (entry.isFile) {
+        const file = await new Promise(res => entry.file(res));
+        filesMap[fullPath] = await file.text();
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const entries = await new Promise(res => reader.readEntries(res));
+        for (const child of entries) {
+          await scanEntry(child, fullPath, filesMap);
+        }
+      }
+    }
+
+    async function uploadProjectFiles(filesMap) {
+      if (Object.keys(filesMap).length === 0) {
+        alert('No files found in folder or all files were in ignore list.');
+        return;
+      }
+
+      liveCard.style.display = 'block';
+      terminalLog.textContent = `[InstantShare] Packing ${Object.keys(filesMap).length} source files...\n`;
+
+      try {
+        const res = await fetch('/api/v1/sandbox/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ files: filesMap })
+        });
+
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        previewLink.href = data.url;
+        previewLink.textContent = data.url;
+        terminalLog.textContent += `[InstantShare] Dev runner provisioned on port ${data.port}\n`;
+        terminalLog.textContent += `[InstantShare] Live URL ready: ${data.url}\n\n`;
+
+        // Connect to live logs WebSocket
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${protocol}//${location.host}/sandbox-logs?id=${data.subdomain}`);
+        ws.onmessage = (event) => {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'log') {
+            terminalLog.textContent += msg.data;
+            terminalLog.scrollTop = terminalLog.scrollHeight;
+          }
+        };
+      } catch (err) {
+        terminalLog.textContent += `\n[Error] ${err.message}`;
+      }
+    }
+
+    function copyLiveUrl() {
+      navigator.clipboard.writeText(previewLink.href);
+      alert('Copied URL to clipboard!');
+    }
+  </script>
+</body>
+</html>

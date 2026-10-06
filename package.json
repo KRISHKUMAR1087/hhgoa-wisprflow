@@ -1,0 +1,19 @@
+{
+  "name": "instantshare-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "InstantShare: One-action project drop, dev runner, persistent cross-network tunnel, and shareable live URL platform.",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "server": "node backend/src/server.js",
+    "cli": "node cli/bin/instant.js",
+    "test:sample": "node test-project/server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "express": "^4.21.2",
+    "archiver": "^7.0.1",
+    "unzipper": "^0.12.3",
+    "tar-stream": "^3.1.7"
+  }
+}
