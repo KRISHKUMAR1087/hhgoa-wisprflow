@@ -26,11 +26,10 @@ const BLOCKED_EXTENSIONS = [
 
 // Maximum limits for security
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB per file
-const MAX_TOTAL_FILES = 200;                  // Max 200 files per upload
-const MAX_TOTAL_SIZE = 25 * 1024 * 1024;      // 25 MB total upload size
+const MAX_TOTAL_FILES = 500;                  // Max 500 files per upload
+const MAX_TOTAL_SIZE = 50 * 1024 * 1024;      // 50 MB total upload size
 
 function sanitizePath(baseDir, relativePath) {
-  // Normalize and prevent traversal out of sandbox root
   const cleanRel = path.normalize(relativePath).replace(/^(\.\.[\/\\])+/, '');
   const targetPath = path.resolve(baseDir, cleanRel);
   if (!targetPath.startsWith(path.resolve(baseDir))) {
@@ -40,20 +39,17 @@ function sanitizePath(baseDir, relativePath) {
 }
 
 function validateFileSecurity(relPath, content) {
-  // 1. Check traversal and forbidden file names
   for (const pattern of FORBIDDEN_FILE_PATTERNS) {
     if (pattern.test(relPath)) {
       throw new Error(`Security Violation: Uploading sensitive file "${relPath}" is prohibited.`);
     }
   }
 
-  // 2. Check blocked executable binary extensions
   const ext = path.extname(relPath).toLowerCase();
   if (BLOCKED_EXTENSIONS.includes(ext)) {
     throw new Error(`Security Violation: Executable extension "${ext}" is blocked for security.`);
   }
 
-  // 3. Check individual file size
   const size = Buffer.byteLength(content, 'utf8');
   if (size > MAX_FILE_SIZE_BYTES) {
     throw new Error(`File "${relPath}" exceeds max size of 5MB.`);
@@ -75,10 +71,31 @@ function killProcessTree(pid) {
 }
 
 /**
- * Sandboxed runner with strict validation, path isolation, and resource caps
+ * Finds the actual project root inside targetDir
+ * (Handles single nested parent folder from browser uploads)
+ */
+function findEffectiveProjectRoot(targetDir) {
+  let current = targetDir;
+  while (true) {
+    const entries = fs.readdirSync(current, { withFileTypes: true });
+    // If package.json or index.html exists here, this is the root
+    if (entries.some(e => e.name === 'package.json' || e.name === 'index.html')) {
+      return current;
+    }
+    // If there is only 1 entry and it is a directory, descend
+    const dirs = entries.filter(e => e.isDirectory());
+    if (entries.length === 1 && dirs.length === 1) {
+      current = path.join(current, dirs[0].name);
+    } else {
+      return current;
+    }
+  }
+}
+
+/**
+ * Sandboxed runner with strict validation, root auto-detection, and resource caps
  */
 async function deployProject(deploymentId, filesMap, options = {}) {
-  // 1. Validate file counts and total upload size
   const fileEntries = Object.entries(filesMap);
   if (fileEntries.length > MAX_TOTAL_FILES) {
     throw new Error(`Upload rejected: Max ${MAX_TOTAL_FILES} files allowed. Received ${fileEntries.length}.`);
@@ -89,35 +106,30 @@ async function deployProject(deploymentId, filesMap, options = {}) {
     totalSize += validateFileSecurity(relPath, content);
   }
   if (totalSize > MAX_TOTAL_SIZE) {
-    throw new Error(`Upload rejected: Total project size exceeds 25MB limit.`);
+    throw new Error(`Upload rejected: Total project size exceeds 50MB limit.`);
   }
 
-  // 2. Create isolated sandboxed directory
-  const targetDir = path.join(os.tmpdir(), 'instantshare-sandbox', deploymentId);
-  fs.mkdirSync(targetDir, { recursive: true });
+  // 1. Create sandbox directory
+  const sandboxDir = path.join(os.tmpdir(), 'instantshare-sandbox', deploymentId);
+  fs.mkdirSync(sandboxDir, { recursive: true });
 
-  // 3. Write securely validated files
+  // 2. Write validated files
   for (const [relPath, content] of fileEntries) {
-    const fullPath = sanitizePath(targetDir, relPath);
+    const fullPath = sanitizePath(sandboxDir, relPath);
     fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-    fs.writeFileSync(fullPath, content, { mode: 0o644 }); // Restrict execution perms on written files
+    fs.writeFileSync(fullPath, content, { mode: 0o644 });
   }
 
-  // 4. Parse package.json safely
-  const pkgPath = path.join(targetDir, 'package.json');
-  let pkg = null;
-  if (fs.existsSync(pkgPath)) {
-    try {
-      pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-    } catch (_) {}
-  }
+  // 3. Auto-detect real project root (unwrapping parent directory if wrapped)
+  const projectRoot = findEffectiveProjectRoot(sandboxDir);
 
   const port = 30000 + Math.floor(Math.random() * 25000);
   const isWindows = process.platform === 'win32';
 
   const record = {
     id: deploymentId,
-    dir: targetDir,
+    dir: projectRoot,
+    sandboxDir: sandboxDir,
     port,
     status: 'initializing',
     process: null,
@@ -140,7 +152,15 @@ async function deployProject(deploymentId, filesMap, options = {}) {
     }
   };
 
-  // Determine safe run command
+  // 4. Parse package.json
+  const pkgPath = path.join(projectRoot, 'package.json');
+  let pkg = null;
+  if (fs.existsSync(pkgPath)) {
+    try {
+      pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    } catch (_) {}
+  }
+
   let runCommand = 'node';
   let runArgs = [];
 
@@ -150,7 +170,7 @@ async function deployProject(deploymentId, filesMap, options = {}) {
   } else if (pkg && pkg.scripts && pkg.scripts.start) {
     runCommand = isWindows ? 'npm.cmd' : 'npm';
     runArgs = ['start'];
-  } else if (fs.existsSync(path.join(targetDir, 'index.html'))) {
+  } else if (fs.existsSync(path.join(projectRoot, 'index.html'))) {
     // Pure HTML/CSS/JS SPA runner
     const spaServer = `
       const http = require('http');
@@ -168,7 +188,6 @@ async function deployProject(deploymentId, filesMap, options = {}) {
       const server = http.createServer((req, res) => {
         let reqPath = req.url.split('?')[0];
         let filePath = path.join(__dirname, reqPath === '/' ? 'index.html' : reqPath);
-        // Security: Prevent escape
         if (!filePath.startsWith(__dirname)) {
           res.writeHead(403); return res.end('Access Denied');
         }
@@ -186,31 +205,30 @@ async function deployProject(deploymentId, filesMap, options = {}) {
           }
         }
       });
-      server.listen(process.env.PORT || 3000, '127.0.0.1', () => console.log('Static preview online'));
+      server.listen(process.env.PORT || 3000, '0.0.0.0', () => console.log('Static preview online'));
     `;
-    fs.writeFileSync(path.join(targetDir, '_serve.js'), spaServer);
+    fs.writeFileSync(path.join(projectRoot, '_serve.js'), spaServer);
     runArgs = ['_serve.js'];
-  } else if (fs.existsSync(path.join(targetDir, 'server.js'))) {
+  } else if (fs.existsSync(path.join(projectRoot, 'server.js'))) {
     runArgs = ['server.js'];
-  } else if (fs.existsSync(path.join(targetDir, 'app.js'))) {
+  } else if (fs.existsSync(path.join(projectRoot, 'app.js'))) {
     runArgs = ['app.js'];
   }
 
-  broadcastLog(`[Sandbox] Security checks passed. Starting: ${runCommand} ${runArgs.join(' ')}\n`);
+  broadcastLog(`[Sandbox] Root: ${projectRoot}\n[Sandbox] Starting: ${runCommand} ${runArgs.join(' ')}\n`);
 
-  // Launch with restricted environment variables (strip sensitive system envs)
   const safeEnv = {
     PATH: process.env.PATH,
     PORT: port.toString(),
     NODE_ENV: 'development',
-    HOST: '127.0.0.1',
+    HOST: '0.0.0.0',
     SYSTEMROOT: process.env.SYSTEMROOT,
     TEMP: os.tmpdir(),
     TMP: os.tmpdir()
   };
 
   const child = spawn(runCommand, runArgs, {
-    cwd: targetDir,
+    cwd: projectRoot,
     env: safeEnv,
     shell: true
   });
@@ -226,7 +244,7 @@ async function deployProject(deploymentId, filesMap, options = {}) {
     broadcastLog(`\n[Process terminated with code ${code}]\n`);
   });
 
-  // Automatic inactivity cleanup after 1 hour
+  // Cleanup after 1 hour
   setTimeout(() => {
     if (activeDeployments.has(deploymentId)) {
       stopDeployment(deploymentId);
@@ -248,9 +266,8 @@ function stopDeployment(deploymentId) {
     if (dep.process) killProcessTree(dep.process.pid);
     dep.status = 'stopped';
     activeDeployments.delete(deploymentId);
-    // Remove files
     try {
-      fs.rmSync(dep.dir, { recursive: true, force: true });
+      fs.rmSync(dep.sandboxDir || dep.dir, { recursive: true, force: true });
     } catch (_) {}
     return true;
   }
